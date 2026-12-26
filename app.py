@@ -185,7 +185,9 @@ class Window:
     def save(self,r):
         p=filedialog.asksaveasfilename(parent=self.root,defaultextension='.json',filetypes=[('JSON report','*.json')])
         if not p:return
-        try:Path(p).write_text(r.to_json(),encoding='utf-8');messagebox.showinfo('Saved','Report saved locally. Review private file paths before sharing.',parent=self.root)
+        try:
+            with Path(p).open('x',encoding='utf-8') as handle:handle.write(r.to_json())
+            messagebox.showinfo('Saved','Report saved locally. Review private file paths before sharing.',parent=self.root)
         except OSError as e:messagebox.showerror('Save failed',str(e),parent=self.root)
     def save_report(self):
         if self.report:self.save(self.report)
