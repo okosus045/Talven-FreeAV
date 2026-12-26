@@ -28,3 +28,5 @@ Quarantine is opt-in. The selected file's SHA-256 is validated before same-volum
 19 automated Linux tests passed, including synthetic signature matches, benign files, bounded reads, cancellation, quarantine/restore, symlink/hard-link handling, CLI and a harmless simulated ClamAV subprocess. Actual ClamAV database detection and Windows display rendering **not tested** in this environment. No live malware was used. Source and UI are preview quality.
 
 [Русский README](README.ru.md) · MIT (FreeAV source only).
+
+**Windows UI QA:** native Tk 9.0 window creation and hidden geometry checks passed after a layout adjustment (928×896 → 943×673 natural requested size). Visible layout has not yet been inspected.

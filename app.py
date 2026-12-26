@@ -30,18 +30,18 @@ class Window:
         self.style.configure('Horizontal.TProgressbar',troughcolor=PANEL,background=ACCENT,borderwidth=0)
         self.style.configure('TCheckbutton',background=BG,foreground=TEXT,padding=5)
         self.style.map('TCheckbutton',background=[('active',BG)])
-        header=tk.Frame(root,bg=BG);header.pack(fill='x',padx=25,pady=(20,15))
+        header=tk.Frame(root,bg=BG);header.pack(fill='x',padx=25,pady=(16,8))
         tk.Label(header,text='◈',fg=ACCENT,bg=BG,font=('Segoe UI',32,'bold')).pack(side='left',padx=(0,12))
         title=tk.Frame(header,bg=BG);title.pack(side='left')
         tk.Label(title,text='TALVEN  FREEAV',bg=BG,fg=TEXT,font=('Segoe UI',21,'bold')).pack(anchor='w')
         tk.Label(title,text='Local second-opinion security scanner',bg=BG,fg=MUTED,font=('Segoe UI',10)).pack(anchor='w')
         self.engine=tk.Label(header,text='',bg=PANEL,fg=WARN,font=('Segoe UI',10,'bold'),padx=12,pady=8);self.engine.pack(side='right')
         self.update_engine()
-        self.tabs=ttk.Notebook(root);self.tabs.pack(fill='both',expand=True,padx=25,pady=(0,15))
+        self.tabs=ttk.Notebook(root);self.tabs.pack(fill='both',expand=True,padx=25,pady=(0,10))
         self.scan_tab=ttk.Frame(self.tabs);self.quar_tab=ttk.Frame(self.tabs);self.history_tab=ttk.Frame(self.tabs)
         for t,n in [(self.scan_tab,'  Scan  '),(self.quar_tab,'  Quarantine  '),(self.history_tab,'  Session history  ')]: self.tabs.add(t,text=n)
         self.build_scan();self.build_quarantine();self.build_history();self.refresh_quarantine()
-        footer=tk.Frame(root,bg=BG);footer.pack(fill='x',padx=25,pady=(0,13))
+        footer=tk.Frame(root,bg=BG);footer.pack(fill='x',padx=25,pady=(0,9))
         tk.Label(footer,text=f'Free and open-source  •  v{VERSION}',bg=BG,fg=MUTED,font=('Segoe UI',9)).pack(side='left')
         tk.Label(footer,text='Does not replace real-time protection.',bg=BG,fg=WARN,font=('Segoe UI',9)).pack(side='right')
         root.protocol('WM_DELETE_WINDOW',self.close);root.after(80,self.poll)
@@ -52,6 +52,12 @@ class Window:
 
     def label(self,parent,text,size=10,color=MUTED,weight='normal'):
         return tk.Label(parent,bg=BG,fg=color,text=text,font=('Segoe UI',size,weight),anchor='w')
+
+    def pack_tree(self,tree,parent):
+        scrollbar=ttk.Scrollbar(parent,orient='vertical',command=tree.yview)
+        scrollbar.pack(side='right',fill='y')
+        tree.configure(yscrollcommand=scrollbar.set)
+        tree.pack(side='left',fill='both',expand=True)
 
     def build_scan(self):
         top=ttk.Frame(self.scan_tab);top.pack(fill='x',pady=(13,8))
@@ -76,10 +82,11 @@ class Window:
             c=tk.Frame(cards,bg=PANEL,highlightthickness=1,highlightbackground=EDGE);c.pack(side='left',fill='x',expand=True,padx=(0,8))
             tk.Label(c,text=name,bg=PANEL,fg=MUTED,font=('Segoe UI',9,'bold')).pack(anchor='w',padx=13,pady=(7,0))
             val=tk.StringVar(value='0');self.cardvalues.append(val);tk.Label(c,textvariable=val,bg=PANEL,fg=color,font=('Segoe UI',21,'bold')).pack(anchor='w',padx=13,pady=(1,5))
-        self.tree=ttk.Treeview(self.scan_tab,columns=('level','file','source','reason'),show='headings',selectmode='browse')
+        scan_table=ttk.Frame(self.scan_tab);scan_table.pack(fill='both',expand=True)
+        self.tree=ttk.Treeview(scan_table,height=3,columns=('level','file','source','reason'),show='headings',selectmode='browse')
         for name,label,w in [('level','Finding',110),('file','File',220),('source','Engine',130),('reason','Evidence',370)]:self.tree.heading(name,text=label);self.tree.column(name,width=w,minwidth=70,stretch=name in ('file','reason'))
         self.tree.tag_configure('malware_match',foreground=RED);self.tree.tag_configure('hash_match',foreground=WARN);self.tree.tag_configure('suspicious',foreground=WARN);self.tree.tag_configure('test',foreground=GREEN)
-        self.tree.pack(fill='both',expand=True);self.tree.bind('<<TreeviewSelect>>',self.select_finding)
+        self.pack_tree(self.tree,scan_table);self.tree.bind('<<TreeviewSelect>>',self.select_finding)
         bottom=ttk.Frame(self.scan_tab);bottom.pack(fill='x',pady=(8,2))
         self.review_button=ttk.Button(bottom,text='Review / quarantine',command=self.quar_finding,state='disabled');self.review_button.pack(side='left')
         ttk.Button(bottom,text='Save report…',command=self.save_report).pack(side='left',padx=8)
@@ -88,18 +95,20 @@ class Window:
     def build_quarantine(self):
         self.label(self.quar_tab,'Quarantine',16,TEXT,'bold').pack(anchor='w',pady=(14,4))
         self.label(self.quar_tab,'Files are isolated only by your explicit choice. Restore creates a new copy, never overwriting.').pack(anchor='w',pady=(0,12))
-        self.qtree=ttk.Treeview(self.quar_tab,columns=('id','name','size'),show='headings',selectmode='browse')
+        quarantine_table=ttk.Frame(self.quar_tab);quarantine_table.pack(fill='both',expand=True)
+        self.qtree=ttk.Treeview(quarantine_table,height=5,columns=('id','name','size'),show='headings',selectmode='browse')
         for key,label,w in [('id','Entry',240),('name','Original path',480),('size','Bytes',100)]:self.qtree.heading(key,text=label);self.qtree.column(key,width=w,stretch=key=='name')
-        self.qtree.pack(fill='both',expand=True)
+        self.pack_tree(self.qtree,quarantine_table)
         row=ttk.Frame(self.quar_tab);row.pack(fill='x',pady=8)
         ttk.Button(row,text='Refresh',command=self.refresh_quarantine).pack(side='left');ttk.Button(row,text='Restore copy…',command=self.restore_selected).pack(side='left',padx=8)
 
     def build_history(self):
         self.label(self.history_tab,'Session history',16,TEXT,'bold').pack(anchor='w',pady=(14,4))
         self.label(self.history_tab,'Private history stays in RAM; export only when you choose.').pack(anchor='w',pady=(0,10))
-        self.htree=ttk.Treeview(self.history_tab,columns=('time','root','files','findings','status'),show='headings',selectmode='browse')
+        history_table=ttk.Frame(self.history_tab);history_table.pack(fill='both',expand=True)
+        self.htree=ttk.Treeview(history_table,height=5,columns=('time','root','files','findings','status'),show='headings',selectmode='browse')
         for key,label,w in [('time','Time',150),('root','Target',390),('files','Files',90),('findings','Findings',90),('status','Status',150)]:self.htree.heading(key,text=label);self.htree.column(key,width=w,stretch=key=='root')
-        self.htree.pack(fill='both',expand=True);ttk.Button(self.history_tab,text='Export selected…',command=self.export_history).pack(anchor='w',pady=8)
+        self.pack_tree(self.htree,history_table);ttk.Button(self.history_tab,text='Export selected…',command=self.export_history).pack(anchor='w',pady=8)
 
     def pick_file(self):
         p=filedialog.askopenfilename(parent=self.root)
